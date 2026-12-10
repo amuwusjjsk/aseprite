@@ -18,7 +18,7 @@
 namespace ui {
 class Splitter;
 class TooltipManager;
-} // namespace ui
+} // namespace ui 1
 
 namespace app {
 
