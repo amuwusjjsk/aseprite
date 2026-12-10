@@ -90,6 +90,8 @@ public:
 
   bool getTimelineVisibility() const;
   void setTimelineVisibility(bool visible);
+  bool getColorBarVisibility() const;
+  void setColorBarVisibility(bool visible);
   void popTimeline();
 
   void setDefaultLayout();

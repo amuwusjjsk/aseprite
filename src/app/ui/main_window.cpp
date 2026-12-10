@@ -381,6 +381,18 @@ void MainWindow::setTimelineVisibility(bool visible)
   configureWorkspaceLayout();
 }
 
+bool MainWindow::getColorBarVisibility() const
+{
+  return Preferences::instance().general.visibleColorBar();
+}
+
+void MainWindow::setColorBarVisibility(bool visible)
+{
+  Preferences::instance().general.visibleColorBar(visible);
+
+  configureWorkspaceLayout();
+}
+
 void MainWindow::popTimeline()
 {
   if (!Preferences::instance().general.autoshowTimeline())
@@ -747,7 +759,7 @@ void MainWindow::configureWorkspaceLayout()
   m_menuBar->setVisible(showMenu);
   m_notifications->setVisible(normal && m_notifications->hasNotifications());
   m_tabsBar->setVisible(normal);
-  m_colorBar->setVisible(normal && isDoc);
+  m_colorBar->setVisible(normal && isDoc && pref.general.visibleColorBar());
   m_colorBarResizeConn = m_customizableDock->Resize.connect(&MainWindow::saveColorBarConfiguration,
                                                             this);
   m_toolBar->setVisible(normal && isDoc);
@@ -795,6 +807,9 @@ void MainWindow::saveTimelineConfiguration()
 
 void MainWindow::saveColorBarConfiguration()
 {
+  if (!m_colorBar->isVisible())
+    return;
+
   set_config_double(kLegacyLayoutMainWindowSection,
                     kLegacyLayoutColorBarSplitter,
                     m_colorBar->bounds().w);

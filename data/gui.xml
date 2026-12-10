@@ -1057,6 +1057,9 @@
         <item command="Timeline" text="@.view_timeline">
           <param name="switch" value="true" />
         </item>
+        <item command="ColorBar" text="@.view_color_bar">
+          <param name="switch" value="true" />
+        </item>
         <menu text="@.view_preview">
           <item command="TogglePreview" text="@.view_preview" />
           <separator />
