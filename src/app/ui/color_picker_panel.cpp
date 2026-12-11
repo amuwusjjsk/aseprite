@@ -105,7 +105,7 @@ private:
 };
 
 ColorPickerPanel::ColorPickerPanel()
-  : m_title(Strings::color_picker_title())
+  : m_title("")
   , m_closeButton("x")
   , m_bar()
 {
@@ -113,6 +113,7 @@ ColorPickerPanel::ColorPickerPanel()
 
   m_box.setExpansive(true);
 
+  m_title.setText(Strings::Translate("color_picker_title"));
   m_title.setExpansive(true);
   m_titleBar.addChild(&m_title);
   m_closeButton.setExpansive(false);
