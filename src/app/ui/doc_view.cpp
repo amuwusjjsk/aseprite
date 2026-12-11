@@ -254,6 +254,11 @@ DocView::DocView(Doc* document, Type type, DocViewPreviewDelegate* previewDelega
 
 DocView::~DocView()
 {
+  // The color picker can be attached to this editor as an overlay, so
+  // detach it before deleting the editor.
+  if (auto* mainWindow = App::instance()->mainWindow())
+    mainWindow->detachColorPickerFrom(m_editor);
+
   m_document->remove_observer(this);
   delete m_editor;
 }

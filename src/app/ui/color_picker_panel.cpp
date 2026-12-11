@@ -363,21 +363,37 @@ bool ColorPickerPanel::onProcessMessage(Message* msg)
 
 void ColorPickerPanel::onResize(ResizeEvent& ev)
 {
-  Widget::onResize(ev);
+  // The editor (our parent when a document is open) lays out all its
+  // children to fill its client area.  We are an overlay panel, so
+  // ignore that assignment and restore our own bounds.
+  if (parentWidget() &&
+      ev.bounds() == parentWidget()->childrenBounds() &&
+      m_desiredBounds.w > 0 &&
+      m_desiredBounds.h > 0 &&
+      ev.bounds() != m_desiredBounds) {
+    ResizeEvent fixed(this, m_desiredBounds);
+    Widget::onResize(fixed);
+    return;
+  }
 
   const int minW = 240 * guiscale();
   const int minH = 220 * guiscale();
 
   // A visible panel must never collapse to a strip.  This can happen if
-  // the dock/parent lays out before our anchor is available.
+  // the parent lays out before our anchor is available.
   if (isVisible() &&
       (ev.bounds().w < minW || ev.bounds().h < minH)) {
-    setBounds(gfx::Rect(ev.bounds().x,
-                        ev.bounds().y,
-                        std::max(minW, ev.bounds().w),
-                        std::max(minH, ev.bounds().h)));
+    const gfx::Rect fixed(ev.bounds().x,
+                          ev.bounds().y,
+                          std::max(minW, ev.bounds().w),
+                          std::max(minH, ev.bounds().h));
+    m_desiredBounds = fixed;
+    Widget::onResize(ResizeEvent(this, fixed));
     return;
   }
+
+  m_desiredBounds = ev.bounds();
+  Widget::onResize(ev);
 
   const int gripSize = 12 * guiscale();
   const gfx::Rect cb = clientBounds();

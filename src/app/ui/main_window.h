@@ -95,6 +95,7 @@ public:
   void setColorBarVisibility(bool visible);
   bool getColorPickerVisibility() const;
   void setColorPickerVisibility(bool visible);
+  void detachColorPickerFrom(ui::Widget* parent);
   void popTimeline();
 
   void setDefaultLayout();
@@ -140,6 +141,7 @@ private:
   DocView* getDocView();
   HomeView* getHomeView();
   void configureWorkspaceLayout();
+  void updateColorPickerParent();
   void saveTimelineConfiguration();
   void saveColorBarConfiguration();
   void saveActiveLayout();

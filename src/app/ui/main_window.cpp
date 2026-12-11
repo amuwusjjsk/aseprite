@@ -181,11 +181,10 @@ void MainWindow::initialize()
 
   m_dock->dock(ui::CENTER, m_customizableDockPlaceholder.get());
 
-  // Add the picker as an overlay of the main dock (painted on top), but
-  // anchor its four corners to the workspace area so it never covers
-  // the menu bar or the context bar.
+  // The color picker is attached to the active editor when a document
+  // is shown, so it is painted after the canvas (see
+  // updateColorPickerParent()).
   m_colorPicker->setAnchor(m_workspace.get());
-  m_dock->addChild(m_colorPicker.get());
 
   m_colorPicker->CloseRequested.connect([this] { setColorPickerVisibility(false); });
   m_colorPicker->StateChanged.connect(&MainWindow::saveActiveLayout, this);
@@ -217,16 +216,16 @@ MainWindow::~MainWindow()
   m_colorBarResizeConn.disconnect();
   m_saveDockLayoutConn.disconnect();
 
-  m_dock->resetDocks();
-  m_customizableDock->resetDocks();
-
-  // The color picker is a direct child of the main dock (not a dock
-  // side), so it must be detached before the dock is destroyed.
+  // The color picker is a child of the active editor when a document
+  // is open, so detach it before the workspace/editor are destroyed.
   if (m_colorPicker) {
     if (m_colorPicker->parent())
       m_colorPicker->parent()->removeChild(m_colorPicker.get());
     m_colorPicker.reset();
   }
+
+  m_dock->resetDocks();
+  m_customizableDock->resetDocks();
 
   // Leaving them in can cause crashes when cleaning up.
   m_dock = nullptr;
@@ -427,6 +426,34 @@ void MainWindow::setColorPickerVisibility(bool visible)
   saveActiveLayout();
 }
 
+void MainWindow::detachColorPickerFrom(ui::Widget* parent)
+{
+  if (m_colorPicker && parent && m_colorPicker->parent() == parent)
+    parent->removeChild(m_colorPicker.get());
+}
+
+void MainWindow::updateColorPickerParent()
+{
+  if (!m_colorPicker || !m_workspace)
+    return;
+
+  Editor* editor = nullptr;
+  if (DocView* docView = dynamic_cast<DocView*>(m_workspace->activeView()))
+    editor = docView->editor();
+
+  if (m_colorPicker->parent() == editor)
+    return;
+
+  if (m_colorPicker->parent())
+    m_colorPicker->parent()->removeChild(m_colorPicker.get());
+
+  if (editor) {
+    editor->addChild(m_colorPicker.get());
+    m_colorPicker->setAnchor(editor);
+    m_colorPicker->onParentResize();
+  }
+}
+
 void MainWindow::popTimeline()
 {
   if (!Preferences::instance().general.autoshowTimeline())
@@ -615,6 +642,9 @@ void MainWindow::onResize(ui::ResizeEvent& ev)
 
 void MainWindow::onBeforeViewChange()
 {
+  if (m_colorPicker && m_colorPicker->parent())
+    m_colorPicker->parent()->removeChild(m_colorPicker.get());
+
   UIContext::instance()->notifyBeforeActiveSiteChanged();
 }
 
@@ -797,6 +827,7 @@ void MainWindow::configureWorkspaceLayout()
 {
   // First layout to get the bounds of some widgets
   layout();
+  updateColorPickerParent();
 
   const auto& pref = Preferences::instance();
   bool normal = (m_mode == NormalMode);

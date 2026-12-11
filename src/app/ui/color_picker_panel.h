@@ -22,8 +22,8 @@ namespace app {
 class ColorPickerResizeGrip;
 
 // An in-app floating/dockable panel that contains ColorPickerBar.
-// It is a direct child of the main Dock so it can be moved and
-// resized without stealing the keyboard focus from the main window.
+// It is attached to the active Editor (so it is painted over the
+// canvas) and keeps its own bounds instead of filling the editor.
 class ColorPickerPanel : public ui::Widget {
 public:
   ColorPickerPanel();
@@ -80,6 +80,7 @@ private:
   gfx::Point m_dragStartGlobal;
   gfx::Point m_lastMouse;
   gfx::Rect m_floatingBounds = gfx::Rect(0, 0, 240, 320);
+  gfx::Rect m_desiredBounds = gfx::Rect(0, 0, 240, 320);
 };
 
 } // namespace app
