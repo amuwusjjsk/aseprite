@@ -13,6 +13,7 @@
 #include "app/ui/color_button.h"
 #include "obs/connection.h"
 #include "ui/box.h"
+#include "ui/mouse_button.h"
 
 namespace app {
 
