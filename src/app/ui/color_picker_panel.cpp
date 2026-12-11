@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <string>
 
 namespace app {
 
@@ -113,7 +114,10 @@ ColorPickerPanel::ColorPickerPanel()
 
   m_box.setExpansive(true);
 
-  m_title.setText(Strings::Translate("color_picker_title"));
+  std::string title = Strings::Translate("color_picker_title");
+  if (title == "color_picker_title")
+    title = "Color Picker";
+  m_title.setText(title);
   m_title.setExpansive(true);
   m_titleBar.addChild(&m_title);
   m_closeButton.setExpansive(false);
@@ -180,7 +184,11 @@ void ColorPickerPanel::updateVisibility(bool allowed)
 {
   m_allowed = allowed;
   const bool visible = m_wantVisible && m_allowed;
-  if (visible && !isVisible()) {
+  if (visible) {
+    // Reapply the geometry every time the panel becomes visible: the
+    // parent can have a zero size while the layout is being loaded,
+    // and we don't want to keep a degenerate 1x1 panel from that
+    // moment.
     if (m_floating) {
       setBounds(m_floatingBounds);
       clampToParent();
@@ -194,6 +202,9 @@ void ColorPickerPanel::updateVisibility(bool allowed)
 
 void ColorPickerPanel::onParentResize()
 {
+  if (!m_wantVisible)
+    return;
+
   if (m_floating)
     clampToParent();
   else
@@ -220,15 +231,39 @@ void ColorPickerPanel::resetState()
   setVisible(false);
 }
 
+void ColorPickerPanel::setAnchor(ui::Widget* anchor)
+{
+  m_anchor = anchor;
+}
+
+gfx::Rect ColorPickerPanel::anchorBounds() const
+{
+  Widget* parentWidget = parent();
+  if (!parentWidget)
+    return gfx::Rect(0, 0, 640, 480);
+
+  if (m_anchor && m_anchor->display() && parentWidget->display()) {
+    const gfx::Rect a = m_anchor->boundsOnScreen();
+    const gfx::Point po = parentWidget->boundsOnScreen().origin();
+    if (a.w > 0 && a.h > 0)
+      return gfx::Rect(a.origin() - po, a.size());
+  }
+
+  gfx::Rect pb = parentWidget->clientBounds();
+  if (pb.w <= 0 || pb.h <= 0)
+    pb = gfx::Rect(0, 0, 640, 480);
+  return pb;
+}
+
 void ColorPickerPanel::clampToParent()
 {
   Widget* parentWidget = parent();
   if (!parentWidget)
     return;
 
-  const gfx::Rect pb = parentWidget->clientBounds();
+  const gfx::Rect pb = anchorBounds();
   gfx::Rect r = bounds();
-  const int minW = 180 * guiscale();
+  const int minW = 240 * guiscale();
   const int minH = 220 * guiscale();
   r.w = std::clamp(r.w, minW, std::max(minW, pb.w));
   r.h = std::clamp(r.h, minH, std::max(minH, pb.h));
@@ -351,12 +386,13 @@ void ColorPickerPanel::applyDockedBounds()
   if (!parentWidget)
     return;
 
-  const gfx::Rect pb = parentWidget->clientBounds();
+  const gfx::Rect pb = anchorBounds();
+
   const int margin = 8 * guiscale();
-  int w = std::max(180 * guiscale(), m_floatingBounds.w);
+  int w = std::max(240 * guiscale(), m_floatingBounds.w);
   int h = std::max(220 * guiscale(), m_floatingBounds.h);
-  w = std::min(w, std::max(1, pb.w - 2 * margin));
-  h = std::min(h, std::max(1, pb.h - 2 * margin));
+  w = std::min(w, std::max(240 * guiscale(), pb.w - 2 * margin));
+  h = std::min(h, std::max(220 * guiscale(), pb.h - 2 * margin));
 
   int x = margin;
   int y = margin;
@@ -388,7 +424,7 @@ void ColorPickerPanel::maybeDock()
   if (!parentWidget)
     return;
 
-  const gfx::Rect pb = parentWidget->clientBounds();
+  const gfx::Rect pb = anchorBounds();
   const gfx::Point corners[4] = {
     gfx::Point(pb.x, pb.y),
     gfx::Point(pb.x2(), pb.y),

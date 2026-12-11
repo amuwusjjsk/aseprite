@@ -514,6 +514,7 @@ void ColorBar::setColorSelector(ColorSelector selector)
   }
 
   m_selectorPlaceholder.layout();
+  SelectorChange(m_selector);
 }
 
 bool ColorBar::inEditMode() const

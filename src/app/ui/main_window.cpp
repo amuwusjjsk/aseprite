@@ -181,8 +181,10 @@ void MainWindow::initialize()
 
   m_dock->dock(ui::CENTER, m_customizableDockPlaceholder.get());
 
-  // Add the picker after all dock sides so it is painted on top of the
-  // workspace/color bar (it is an in-app floating panel, not a dock side).
+  // Add the picker as an overlay of the main dock (painted on top), but
+  // anchor its four corners to the workspace area so it never covers
+  // the menu bar or the context bar.
+  m_colorPicker->setAnchor(m_workspace.get());
   m_dock->addChild(m_colorPicker.get());
 
   m_colorPicker->CloseRequested.connect([this] { setColorPickerVisibility(false); });
@@ -528,14 +530,14 @@ void MainWindow::loadUserLayout(const Layout* layout)
     setDefaultLayout();
   }
 
+  this->layout();
+
   if (m_colorPicker) {
     if (layout->hasColorPickerState())
       m_colorPicker->applyState(layout->colorPickerState());
     else
       m_colorPicker->resetState();
   }
-
-  this->layout();
 }
 
 void MainWindow::setCustomizeDock(bool enable)
@@ -830,6 +832,11 @@ void MainWindow::configureWorkspaceLayout()
   }
 
   layout();
+
+  // The workspace area can change when the toolbar/timeline/context bar
+  // are shown or hidden; re-anchor the picker to its corner afterwards.
+  if (m_colorPicker)
+    m_colorPicker->onParentResize();
 }
 
 void MainWindow::saveTimelineConfiguration()

@@ -133,6 +133,7 @@ public:
   }
 
   obs::signal<void()> ChangeSelection;
+  obs::signal<void(ColorSelector)> SelectorChange;
 
 protected:
   void onSizeHint(ui::SizeHintEvent& ev) override;

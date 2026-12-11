@@ -40,6 +40,10 @@ public:
   void clampToParent();
   void onGripResize();
   void resetState();
+
+  // The widget that defines the four corners of the picker (typically
+  // the workspace/canvas area, not the whole main window).
+  void setAnchor(ui::Widget* anchor);
   void notifyStateChanged() { StateChanged(); }
 
   obs::signal<void()> CloseRequested;
@@ -55,6 +59,7 @@ private:
   bool titleBarHit(const gfx::Point& pos) const;
   void applyDockedBounds();
   void maybeDock();
+  gfx::Rect anchorBounds() const;
 
   ui::VBox m_box;
   ui::HBox m_titleBar;
@@ -66,6 +71,7 @@ private:
   bool m_wantVisible = false;
   bool m_allowed = false;
   bool m_floating = false;
+  ui::Widget* m_anchor = nullptr;
   bool m_dragging = false;
   bool m_dragMoved = false;
   int m_dragThreshold = 0;
