@@ -134,6 +134,11 @@ ColorPickerPanel::ColorPickerPanel()
 
   m_closeButton.Click.connect([this] { CloseRequested(); });
 
+  // Start with a normal panel size.  The layout/state can override this
+  // later, but never leave the widget at 0x0 (its children would
+  // overflow into the surrounding UI as a thin strip).
+  setBounds(gfx::Rect(0, 0, 240 * guiscale(), 320 * guiscale()));
+
   setVisible(false);
 }
 
@@ -234,6 +239,8 @@ void ColorPickerPanel::resetState()
 void ColorPickerPanel::setAnchor(ui::Widget* anchor)
 {
   m_anchor = anchor;
+  if (isVisible())
+    onParentResize();
 }
 
 gfx::Rect ColorPickerPanel::anchorBounds() const
@@ -247,6 +254,18 @@ gfx::Rect ColorPickerPanel::anchorBounds() const
     const gfx::Point po = parentWidget->boundsOnScreen().origin();
     if (a.w > 0 && a.h > 0)
       return gfx::Rect(a.origin() - po, a.size());
+  }
+
+  // Fallback for the case where the anchor is not yet attached to a
+  // display: compute its rectangle by walking up to our parent.  This
+  // is what makes the panel appear over the workspace (and not over the
+  // palette/menu gap) even during the first layout pass.
+  if (m_anchor) {
+    gfx::Rect a = m_anchor->bounds();
+    for (Widget* w = m_anchor->parent(); w && w != parentWidget; w = w->parent())
+      a.offset(w->bounds().origin());
+    if (a.w > 0 && a.h > 0)
+      return a;
   }
 
   gfx::Rect pb = parentWidget->clientBounds();
@@ -345,6 +364,20 @@ bool ColorPickerPanel::onProcessMessage(Message* msg)
 void ColorPickerPanel::onResize(ResizeEvent& ev)
 {
   Widget::onResize(ev);
+
+  const int minW = 240 * guiscale();
+  const int minH = 220 * guiscale();
+
+  // A visible panel must never collapse to a strip.  This can happen if
+  // the dock/parent lays out before our anchor is available.
+  if (isVisible() &&
+      (ev.bounds().w < minW || ev.bounds().h < minH)) {
+    setBounds(gfx::Rect(ev.bounds().x,
+                        ev.bounds().y,
+                        std::max(minW, ev.bounds().w),
+                        std::max(minH, ev.bounds().h)));
+    return;
+  }
 
   const int gripSize = 12 * guiscale();
   const gfx::Rect cb = clientBounds();
