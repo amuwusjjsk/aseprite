@@ -28,6 +28,7 @@ class CheckUpdateDelegate;
 
 class BrowserView;
 class ColorBar;
+class ColorPickerPanel;
 class ContextBar;
 class DevConsoleView;
 class DocView;
@@ -92,6 +93,8 @@ public:
   void setTimelineVisibility(bool visible);
   bool getColorBarVisibility() const;
   void setColorBarVisibility(bool visible);
+  bool getColorPickerVisibility() const;
+  void setColorPickerVisibility(bool visible);
   void popTimeline();
 
   void setDefaultLayout();
@@ -150,6 +153,7 @@ private:
   std::unique_ptr<LayoutSelector> m_layoutSelector;
   std::unique_ptr<StatusBar> m_statusBar;
   std::unique_ptr<ColorBar> m_colorBar;
+  std::unique_ptr<ColorPickerPanel> m_colorPicker;
   std::unique_ptr<ContextBar> m_contextBar;
   std::unique_ptr<ToolBar> m_toolBar;
   std::unique_ptr<WorkspaceTabs> m_tabsBar;

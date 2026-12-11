@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 
+#include "gfx/rect.h"
 #include "tinyxml2.h"
 
 namespace app {
@@ -27,12 +28,23 @@ public:
   static constexpr const char* kDefaultOriginal = "_default_original_";
   static constexpr const char* kMirroredDefaultOriginal = "_mirrored_default_original_";
 
+  struct ColorPickerState {
+    bool visible = false;
+    bool floating = false;
+    int corner = 0;
+    gfx::Rect bounds = gfx::Rect(0, 0, 240, 320);
+  };
+
   static LayoutPtr MakeFromXmlElement(const tinyxml2::XMLElement* layoutElem);
   static LayoutPtr MakeFromDock(const std::string& id, const std::string& name, const Dock* dock);
 
   const std::string& id() const { return m_id; }
   const std::string& name() const { return m_name; }
   const tinyxml2::XMLElement* xmlElement() const { return m_elem; }
+
+  bool hasColorPickerState() const { return m_hasColorPickerState; }
+  const ColorPickerState& colorPickerState() const { return m_colorPickerState; }
+  void setColorPickerState(const ColorPickerState& state);
 
   bool matchId(std::string_view id) const;
   bool loadLayout(Dock* dock) const;
@@ -47,6 +59,8 @@ private:
   std::string m_name;
   tinyxml2::XMLDocument m_dummyDoc;
   tinyxml2::XMLElement* m_elem = nullptr;
+  bool m_hasColorPickerState = false;
+  ColorPickerState m_colorPickerState;
 };
 
 } // namespace app

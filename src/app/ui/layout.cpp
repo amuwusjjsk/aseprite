@@ -157,6 +157,20 @@ LayoutPtr Layout::MakeFromXmlElement(const XMLElement* layoutElem)
   layout->m_name = name;
   layout->m_elem = layoutElem->DeepClone(&layout->m_dummyDoc)->ToElement();
 
+  if (const auto* cp = layout->m_elem->FirstChildElement("colorpicker")) {
+    layout->m_hasColorPickerState = true;
+
+    int x = 0, y = 0, w = 240, h = 320;
+    cp->QueryBoolAttribute("visible", &layout->m_colorPickerState.visible);
+    cp->QueryBoolAttribute("floating", &layout->m_colorPickerState.floating);
+    cp->QueryIntAttribute("corner", &layout->m_colorPickerState.corner);
+    cp->QueryIntAttribute("x", &x);
+    cp->QueryIntAttribute("y", &y);
+    cp->QueryIntAttribute("width", &w);
+    cp->QueryIntAttribute("height", &h);
+    layout->m_colorPickerState.bounds = gfx::Rect(x, y, w, h);
+  }
+
   ASSERT(!layout->m_name.empty() && !layout->m_id.empty());
 
   if (layout->m_elem->ChildElementCount() == 0) // TODO: More error checking here.
@@ -183,6 +197,30 @@ LayoutPtr Layout::MakeFromDock(const std::string& id, const std::string& name, c
   return layout;
 }
 
+void Layout::setColorPickerState(const ColorPickerState& state)
+{
+  m_hasColorPickerState = true;
+  m_colorPickerState = state;
+
+  if (!m_elem)
+    return;
+
+  for (XMLElement* e = m_elem->FirstChildElement("colorpicker"); e;) {
+    XMLElement* next = e->NextSiblingElement("colorpicker");
+    m_elem->DeleteChild(e);
+    e = next;
+  }
+
+  XMLElement* e = m_elem->InsertNewChildElement("colorpicker");
+  e->SetAttribute("visible", state.visible ? 1 : 0);
+  e->SetAttribute("floating", state.floating ? 1 : 0);
+  e->SetAttribute("corner", state.corner);
+  e->SetAttribute("x", state.bounds.x);
+  e->SetAttribute("y", state.bounds.y);
+  e->SetAttribute("width", state.bounds.w);
+  e->SetAttribute("height", state.bounds.h);
+}
+
 bool Layout::matchId(const std::string_view id) const
 {
   if (m_id == id)
@@ -201,8 +239,10 @@ bool Layout::loadLayout(Dock* dock) const
 
   XMLElement* elem = m_elem->FirstChildElement();
   while (elem) {
-    load_dock_layout(elem, dock);
-    elem = elem->NextSiblingElement();
+    XMLElement* next = elem->NextSiblingElement();
+    if (std::strcmp(elem->Value(), "colorpicker") != 0)
+      load_dock_layout(elem, dock);
+    elem = next;
   }
 
   return true;

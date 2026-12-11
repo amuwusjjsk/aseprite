@@ -391,6 +391,7 @@ target_sources(app-lib PRIVATE
   commands/cmd_clear_recent_files.cpp
   commands/cmd_close_file.cpp
   commands/cmd_color_bar.cpp
+  commands/cmd_color_picker.cpp
   commands/cmd_color_quantization.cpp
   commands/cmd_contiguous_fill.cpp
   commands/cmd_copy.cpp
@@ -610,6 +611,8 @@ target_sources(app-lib PRIVATE
   ui/brush_popup.cpp
   ui/button_set.cpp
   ui/color_bar.cpp
+  ui/color_picker_bar.cpp
+  ui/color_picker_panel.cpp
   ui/color_button.cpp
   ui/color_popup.cpp
   ui/color_selector.cpp

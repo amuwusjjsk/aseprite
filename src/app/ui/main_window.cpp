@@ -23,6 +23,7 @@
 #include "app/ui/app_tooltips.h"
 #include "app/ui/browser_view.h"
 #include "app/ui/color_bar.h"
+#include "app/ui/color_picker_panel.h"
 #include "app/ui/context_bar.h"
 #include "app/ui/doc_view.h"
 #include "app/ui/dock.h"
@@ -135,6 +136,7 @@ void MainWindow::initialize()
   m_workspace = std::make_unique<Workspace>();
   m_previewEditor = std::make_unique<PreviewEditorWindow>();
   m_colorBar = std::make_unique<ColorBar>(m_tooltipManager);
+  m_colorPicker = std::make_unique<ColorPickerPanel>();
   m_contextBar = std::make_unique<ContextBar>(m_tooltipManager, m_colorBar.get());
 
   // The timeline (AniControls) tooltips will use the keyboard
@@ -179,6 +181,13 @@ void MainWindow::initialize()
 
   m_dock->dock(ui::CENTER, m_customizableDockPlaceholder.get());
 
+  // Add the picker after all dock sides so it is painted on top of the
+  // workspace/color bar (it is an in-app floating panel, not a dock side).
+  m_dock->addChild(m_colorPicker.get());
+
+  m_colorPicker->CloseRequested.connect([this] { setColorPickerVisibility(false); });
+  m_colorPicker->StateChanged.connect(&MainWindow::saveActiveLayout, this);
+
   // After the user resizes the dock we save the updated layout
   m_saveDockLayoutConn = m_customizableDock->UserResizedDock.connect(&MainWindow::saveActiveLayout,
                                                                      this);
@@ -208,6 +217,14 @@ MainWindow::~MainWindow()
 
   m_dock->resetDocks();
   m_customizableDock->resetDocks();
+
+  // The color picker is a direct child of the main dock (not a dock
+  // side), so it must be detached before the dock is destroyed.
+  if (m_colorPicker) {
+    if (m_colorPicker->parent())
+      m_colorPicker->parent()->removeChild(m_colorPicker.get());
+    m_colorPicker.reset();
+  }
 
   // Leaving them in can cause crashes when cleaning up.
   m_dock = nullptr;
@@ -393,6 +410,21 @@ void MainWindow::setColorBarVisibility(bool visible)
   configureWorkspaceLayout();
 }
 
+bool MainWindow::getColorPickerVisibility() const
+{
+  return (m_colorPicker && m_colorPicker->isWantedVisible());
+}
+
+void MainWindow::setColorPickerVisibility(bool visible)
+{
+  if (!m_colorPicker)
+    return;
+
+  m_colorPicker->setWantedVisible(visible);
+  configureWorkspaceLayout();
+  saveActiveLayout();
+}
+
 void MainWindow::popTimeline()
 {
   if (!Preferences::instance().general.autoshowTimeline())
@@ -406,6 +438,9 @@ void MainWindow::setDefaultLayout()
 {
   m_timelineResizeConn.disconnect();
   m_colorBarResizeConn.disconnect();
+
+  if (m_colorPicker)
+    m_colorPicker->resetState();
 
   const auto colorBarWidth = get_config_double(kLegacyLayoutMainWindowSection,
                                                kLegacyLayoutColorBarSplitter,
@@ -462,6 +497,9 @@ void MainWindow::setMirroredDefaultLayout()
   m_timelineResizeConn.disconnect();
   m_colorBarResizeConn.disconnect();
 
+  if (m_colorPicker)
+    m_colorPicker->resetState();
+
   auto colorBarWidth = get_config_double(kLegacyLayoutMainWindowSection,
                                          kLegacyLayoutColorBarSplitter,
                                          m_colorBar->sizeHint().w);
@@ -488,6 +526,13 @@ void MainWindow::loadUserLayout(const Layout* layout)
   if (!layout->loadLayout(m_customizableDock)) {
     LOG(WARNING, "Layout %s failed to load, resetting to default.\n", layout->id().c_str());
     setDefaultLayout();
+  }
+
+  if (m_colorPicker) {
+    if (layout->hasColorPickerState())
+      m_colorPicker->applyState(layout->colorPickerState());
+    else
+      m_colorPicker->resetState();
   }
 
   this->layout();
@@ -561,6 +606,9 @@ void MainWindow::onResize(ui::ResizeEvent& ev)
       }
     }
   }
+
+  if (m_colorPicker)
+    m_colorPicker->onParentResize();
 }
 
 void MainWindow::onBeforeViewChange()
@@ -760,6 +808,8 @@ void MainWindow::configureWorkspaceLayout()
   m_notifications->setVisible(normal && m_notifications->hasNotifications());
   m_tabsBar->setVisible(normal);
   m_colorBar->setVisible(normal && isDoc && pref.general.visibleColorBar());
+  if (m_colorPicker)
+    m_colorPicker->updateVisibility(normal && isDoc);
   m_colorBarResizeConn = m_customizableDock->Resize.connect(&MainWindow::saveColorBarConfiguration,
                                                             this);
   m_toolBar->setVisible(normal && isDoc);
@@ -821,6 +871,8 @@ void MainWindow::saveActiveLayout()
 
   auto id = m_layoutSelector->activeLayoutId();
   auto layout = Layout::MakeFromDock(id, id, m_customizableDock);
+  if (m_colorPicker)
+    layout->setColorPickerState(m_colorPicker->state());
   m_layoutSelector->updateActiveLayout(layout);
 }
 

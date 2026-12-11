@@ -1060,6 +1060,9 @@
         <item command="ColorBar" text="@.view_color_bar">
           <param name="switch" value="true" />
         </item>
+        <item command="ColorPicker" text="@.view_color_picker">
+          <param name="switch" value="true" />
+        </item>
         <menu text="@.view_preview">
           <item command="TogglePreview" text="@.view_preview" />
           <separator />
