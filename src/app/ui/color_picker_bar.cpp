@@ -38,9 +38,9 @@ ColorPickerBar::ColorPickerBar()
   m_typeBar.addChild(&m_typeFiller);
 
   m_typeButtons.setMultiMode(ButtonSet::MultiMode::One);
-  m_typeButtons.addItem(Strings::color_picker_tint());
-  m_typeButtons.addItem(Strings::color_picker_spectrum());
-  m_typeButtons.addItem(Strings::color_picker_wheel());
+  m_typeButtons.addItem(Strings::Translate("color_picker_tint"));
+  m_typeButtons.addItem(Strings::Translate("color_picker_spectrum"));
+  m_typeButtons.addItem(Strings::Translate("color_picker_wheel"));
   m_typeConn = m_typeButtons.ItemChange.connect([this](ButtonSet::Item* item) {
     const int index = m_typeButtons.getItemIndex(item);
     if (index >= 0)
